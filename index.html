@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDF → 讲解 PPT + 精读 HTML</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1f2430;--sub:#6b7280;--line:#e5e7eb;--pi:#2563eb;--pi2:#eff6ff;--ok:#059669;--warn:#b45309;--err:#dc2626}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;line-height:1.6;font-size:15px}
+.wrap{max-width:1080px;margin:0 auto;padding:30px 20px 80px}
+h1{font-size:26px;margin:0 0 6px}
+.sub{color:var(--sub);font-size:14px;margin:0 0 24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;margin:0 0 18px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.card h2{font-size:18px;margin:0 0 14px;display:flex;align-items:center;gap:9px}
+.step{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--pi);color:#fff;font-size:13px;font-weight:700;flex:0 0 auto}
+.note{background:var(--pi2);border-left:4px solid var(--pi);border-radius:6px;padding:12px 14px;font-size:13.5px;margin:12px 0;color:#1e3a8a}
+.warn{background:#fffbeb;border-left:4px solid var(--warn);border-radius:6px;padding:12px 14px;font-size:13.5px;margin:12px 0;color:#78350f}
+.err{background:#fef2f2;border-left:4px solid var(--err);border-radius:6px;padding:12px 14px;font-size:13.5px;margin:12px 0;color:#7f1d1d}
+input[type=file]{display:none}
+.drop{border:2px dashed #c7d2fe;border-radius:10px;background:#fafbff;text-align:center;padding:36px 20px;cursor:pointer;transition:.2s}
+.drop:hover,.drop.over{background:var(--pi2);border-color:var(--pi)}
+.drop .big{font-size:17px;font-weight:600;margin-bottom:6px}
+.drop .small{color:var(--sub);font-size:13px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0}
+label.field{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--sub);flex:1 1 240px}
+input[type=text],input[type=number],input[type=password]{border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:14px;width:100%;font-family:inherit}
+button{border:0;border-radius:8px;padding:11px 20px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn{background:var(--pi);color:#fff}
+.btn:hover{background:#1d4ed8}
+.btn:disabled{background:#9ca3af;cursor:not-allowed}
+.btn2{background:#eef2ff;color:#3730a3}
+.btn2:hover{background:#e0e7ff}
+.progress{height:8px;background:#eef2f7;border-radius:99px;overflow:hidden;margin:14px 0}
+.progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pi),#60a5fa);transition:width .3s}
+.log{background:#0f172a;color:#cbd5e1;border-radius:8px;padding:14px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;max-height:260px;overflow:auto;white-space:pre-wrap;margin-top:12px}
+.results{display:none}
+.result-item{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--line);border-radius:9px;margin-bottom:10px;background:#fff}
+.result-item .ic{font-size:26px}
+.result-item .meta{flex:1}
+.result-item .meta b{display:block;font-size:14.5px}
+.result-item .meta span{font-size:12.5px;color:var(--sub)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:10px}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{background:#f9fafb;font-weight:600}
+.figlist{max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.figlist div{padding:7px 11px;border-bottom:1px solid var(--line);font-size:13px}
+.figlist div:last-child{border-bottom:0}
+.ok{color:var(--ok);font-weight:600}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:600;color:var(--pi);font-size:14px}
+code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12.5px}
+a{color:var(--pi)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>PDF → 讲解 PPT + 精读 HTML</h1>
+  <p class="sub">《人工智能基础与应用》课程大作业 · 上传一篇 PDF，在浏览器本地解析并生成两份可下载产物：讲解 PPT（.pptx）与精读 HTML（自包含单文件）</p>
+
+  <div class="note">
+    <b>关于能做什么（诚实说明）</b>：本工具在<b>你的浏览器本地</b>完成 PDF 解析、图注定位、裁图与文件生成，数据不上传服务器。它能产出与课程精读版<b>同结构</b>的产物——完整大图 + 图注原文 + 缩放 + 逐图章节 + 全文逻辑主线 + 实验设计卡。<br>
+    <b>深度讲解</b>（逐 mini 图讲透、英文全标注、证明什么、大白话）由<b>多模态大模型逐图读图生成</b>：需要填入 API Key（默认 DeepSeek V4 Flash，支持视觉）。未填 Key 无法生成。
+  </div>
+
+  <div class="card">
+    <h2><span class="step">1</span>上传 PDF</h2>
+    <div class="drop" id="drop">
+      <div class="big">点击选择或拖拽 PDF 到这里</div>
+      <div class="small">仅在本机解析 · 适用于食品/生物相关科研论文 PDF · 建议文本层完整</div>
+    </div>
+    <input type="file" id="file" accept="application/pdf">
+    <div id="fileinfo" style="margin-top:12px;color:var(--sub);font-size:13px"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">2</span>配置视觉模型（必填，否则无法生成）</h2>
+    <div class="note" style="margin-top:0">
+      <b>工作原理：</b>把<b>每一张图本身</b>连同图注、全文发给多模态大模型，让它像人一样看图逐个数值讲——这是产出 L005 级深度的唯一方式。<br>
+      默认已配好 <code>DeepSeek-V4.1-Flash（deepseek-flash）</code>，原生支持视觉、图片按张计费很便宜；也可换 <code>gpt-4o</code> / <code>qwen-vl-max</code> / <code>glm-4v</code>。
+    </div>
+    <div class="row">
+      <label class="field">API 地址（OpenAI 兼容）
+        <input type="text" id="apiBase" placeholder="https://api.deepseek.com/v1" value="https://api.deepseek.com/v1">
+      </label>
+      <label class="field">API Key（必填 · 仅存本地浏览器，不上传）
+        <input type="password" id="apiKey" placeholder="sk-...（DeepSeek 的 Key，必填）" value="">
+      </label>
+      <label class="field" style="flex:0 1 180px">模型名（须支持视觉）
+        <input type="text" id="model" value="deepseek-flash">
+      </label>
+    </div>
+    <div class="row">
+      <label class="field" style="flex:0 1 200px">每页缩放倍数
+        <input type="number" id="scale" value="2.5" min="1.5" max="4" step="0.5">
+      </label>
+      <label class="field" style="flex:0 1 200px">图注识别关键词
+        <input type="text" id="capkw" value="Figure|Fig.">
+      </label>
+    </div>
+    <div class="row">
+      <label class="field">论文标题（留空则自动取首页最大字号）
+        <input type="text" id="metaTitle" placeholder="自动识别，可手动修正">
+      </label>
+    </div>
+    <div class="row">
+      <label class="field">出处（期刊/年份/DOI，留空用默认提示）
+        <input type="text" id="metaSource" placeholder="如 Journal of Animal Science and Biotechnology 2026 · DOI 10.xxxx">
+      </label>
+    </div>
+    <div class="row">
+      <label class="field">课题主题（用于生成「与主题关系」的【推断】，可留空）
+        <input type="text" id="metaTopic" placeholder="如：产细菌素益生菌局部作用的空间传导">
+      </label>
+    </div>
+    <div class="row">
+      <button class="btn2" id="testApi" type="button">测试 API 连接</button>
+      <span id="testResult" style="font-size:13px"></span>
+    </div>
+    <div class="warn" id="aiWarn" style="display:none"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">3</span>生成</h2>
+    <div class="row">
+      <button class="btn" id="run" disabled>开始解析并生成</button>
+      <button class="btn2" id="reset">重置</button>
+    </div>
+    <div class="progress"><i id="bar"></i></div>
+    <div class="log" id="log" style="display:none"></div>
+  </div>
+
+  <div class="card results" id="results">
+    <h2><span class="step">4</span>下载产物</h2>
+    <div id="reslist"></div>
+    <details>
+      <summary>识别到的主图清单（<span id="figcount">0</span> 张）</summary>
+      <div class="figlist" id="figlist"></div>
+    </details>
+    <details>
+      <summary>生成报告（页数 / 图数 / 模式 / 耗时）</summary>
+      <div id="report"></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>使用说明</h2>
+    <table>
+      <tr><th>步骤</th><th>说明</th></tr>
+      <tr><td>1. 上传</td><td>选择一篇<b>食品 / 生物相关</b>的科研论文 PDF。</td></tr>
+      <tr><td>2. 配置</td><td>填入支持视觉的模型 API Key（默认 DeepSeek V4 Flash，已预置地址与模型名）。浏览器直连该 API，Key 仅存本机，注意费用与安全。</td></tr>
+      <tr><td>3. 生成</td><td>解析全文 → 定位图注 → 裁图 → 逐图交给视觉模型读图讲解 → 生成 PPT + HTML。<br><span class="small">裁图按 PPT 精读 SOP：图注行顶边为下边界（不减像素）；上边界取「图注上方最近一块内容的底沿 +4pt」，页顶只有页眉时取 44pt；左右取内容 x 范围。裁完做四边边缘检测，四边干净才算把图完整包住；若某边贴内容，日志里会标出该图供核对。</span></td></tr>
+      <tr><td>4. 下载</td><td>PPT 用于汇报（封面/摘要/研究背景/图页/总结）；HTML 双击即开、图片内嵌、可缩放，用于精读。</td></tr>
+    </table>
+    <div class="note" style="margin-top:14px">
+      <b>与工作站精读版的差别</b>：图注定位、裁图、产物结构与工作站一致；深度讲解由视觉大模型逐图生成，仍需你对照原文核对关键数字。工作站里经人工逐条核对的精读仍是质量标杆。
+    </div>
+  </div>
+</div>
+
+<!-- 本地库（离线可用） -->
+<script src="./lib/pptxgen.bundle.js"></script>
+<!-- pdf.js 4.x 为 ES module，用桥接脚本挂到 window 供 app.js 使用 -->
+<script type="module">
+  import * as pdfjsLib from './lib/pdf.min.mjs';
+  pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('./lib/pdf.worker.min.mjs', import.meta.url).href;
+  window.pdfjsLib = pdfjsLib;
+  // 库就绪后再加载主逻辑（带版本号，避免浏览器用旧缓存）
+  const s = document.createElement('script');
+  s.src = './app.js?v=20261209c';
+  document.body.appendChild(s);
+</script>
+</body>
+</html>
